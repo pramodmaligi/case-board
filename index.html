@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case Board – Adv. Code 21489</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working cause-list desk – clear, dated, nothing decorative
+   IDEA: the printed daily cause list, with your matters pulled out
+   PICTURE: the hearing calendar – big hanging dates, court and item no.
+   COLOUR/TYPE: court maroon band, white paper, black ink, one amber flag for "new"; Sofia Sans Condensed + Instrument Sans
+   LAYOUT: band header, tabs, one column of lists up to 1180px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141012);--ink:light-dark(#1a1416,#efe9ea);--mute:light-dark(#6b6265,#a99fa2);
+--line:light-dark(#e6dfe1,#342b2e);--soft:light-dark(#faf6f6,#1d1719);--mar:#8d1219;--mar2:light-dark(#8d1219,#e2707a);--flag:light-dark(#b45f00,#ffb547);--ok:light-dark(#1d6b45,#6fd4a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:var(--mar2)}button,input,select,textarea{font:inherit;font-size:16px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--mar);color:#fff;padding:22px 0 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+header h1{font-size:clamp(30px,5vw,46px);font-weight:800}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+.hbtn{background:#fff;color:var(--mar);border:0;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px}
+.hbtn.ghost{background:transparent;color:#fff;border:1px solid #ffffff80}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav button{flex:none;background:transparent;color:#fff;border:0;padding:12px 16px;font-weight:600;cursor:pointer;border-radius:6px 6px 0 0;white-space:nowrap;opacity:.8;min-height:44px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+nav .n{display:inline-block;background:var(--flag);color:#fff;border-radius:10px;padding:0 7px;font-size:13px;margin-left:6px}
+#msg{margin:16px 0 0;padding:12px 14px;border-radius:6px;background:var(--soft);border-left:4px solid var(--flag);display:none}
+#msg.show{display:block}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div><h1>Case Board</h1><p id="sub">Adv. Pramod Maligi · Code 21489 · loading…</p></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="hbtn ghost" id="reload">Reload</button>
+    <button class="hbtn" id="refresh">Check court site now</button>
+   </div>
+  </div>
+  <nav role="tablist">
+   <button data-tab="next" aria-selected="true">Hearings</button>
+   <button data-tab="updates">Updates <span class="n" id="nUpd" hidden></span></button>
+   <button data-tab="cases">All cases</button>
+   <button data-tab="add">Add case</button>
+   <button data-tab="settings">Settings</button>
+  </nav>
+ </div>
+</header>
+
+<style>
+main{padding:24px 0 64px}
+section[data-tab]{display:none}section[data-tab].on{display:block}
+h2{font-size:clamp(26px,3.4vw,34px);font-weight:800;margin:8px 0 14px}
+h3{font-size:22px;font-weight:700}
+.muted{color:var(--mute);font-size:15px}
+.day{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;padding:20px 0;border-top:2px solid var(--ink)}
+.day .d{font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:40px;line-height:1}
+.day .d small{display:block;font-size:17px;font-weight:700;color:var(--mute);margin-top:4px}
+.day .d.today{color:var(--mar2)}
+.hear{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.hear:last-child{border-bottom:0}
+.hear b{font-size:17px}.hear .where{text-align:right;font-weight:600;white-space:nowrap}
+.hear .where small{display:block;font-weight:400;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:4px;background:var(--soft);border:1px solid var(--line);margin-right:6px;white-space:nowrap}
+.tag.hc{color:var(--mar2)}.tag.tc{color:var(--ok)}.tag.new{background:var(--flag);color:#fff;border-color:transparent}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:8px;text-align:center;color:var(--mute)}
+@media(max-width:640px){.day{grid-template-columns:1fr;gap:6px}.day .d{font-size:32px}.hear{grid-template-columns:1fr}.hear .where{text-align:left}}
+</style>
+<main class="wrap">
+ <div id="msg"></div>
+
+ <section data-tab="next" class="on">
+  <h2 id="nextTitle">Upcoming hearings</h2>
+  <p class="muted" id="nextNote"></p>
+  <div id="days"></div>
+  <div id="stale"></div>
+ </section>
+
+<style>
+.ev{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ev time{font-weight:600;color:var(--mute);font-size:15px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.filters input{flex:1 1 260px}
+input,select,textarea{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:10px 12px;min-height:44px;width:100%}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 14px;cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:640px){.ev{grid-template-columns:1fr;gap:2px}}
+</style>
+ <section data-tab="updates">
+  <h2>Updates from the court site</h2>
+  <p class="muted">New cases under your code, orders uploaded, next-date and status changes, new listings.</p>
+  <div class="filters" id="evf"></div>
+  <div id="events"></div>
+ </section>
+
+<style>
+.case{border-top:1px solid var(--line);padding:14px 0}
+.case .row{display:grid;grid-template-columns:minmax(0,1fr) 170px auto;gap:6px 18px;align-items:start}
+.case .no{font-weight:700;font-size:17px}
+.case .nd{font-weight:600;white-space:nowrap}.case .nd small{display:block;font-weight:400;color:var(--mute)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;cursor:pointer;min-height:44px;font-weight:500}
+.btn.pri{background:var(--mar);color:#fff;border-color:var(--mar)}.btn.danger{color:#c0262d;border-color:#c0262d55}
+.det{margin-top:12px;background:var(--soft);border-radius:8px;padding:16px;display:none}
+.det.on{display:block}
+.det dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;margin:0 0 12px}
+.det dt{color:var(--mute);font-size:15px}.det dd{margin:0}
+.det table{width:100%;border-collapse:collapse;font-size:15px;margin:6px 0 14px}
+.det th,.det td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.det h4{margin:10px 0 2px;font-size:15px;text-transform:none}
+.confirm{margin-top:10px;padding:12px;border:1px solid #c0262d55;border-radius:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:700px){.case .row{grid-template-columns:1fr}.acts{justify-content:flex-start}.det dl{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+ <section data-tab="cases">
+  <h2>All cases</h2>
+  <div class="filters">
+   <input id="q" type="search" placeholder="Search case no., party, court, notes…" aria-label="Search cases">
+   <button class="chip" data-f="all" aria-pressed="true">All</button>
+   <button class="chip" data-f="TSHC" aria-pressed="false">High Court</button>
+   <button class="chip" data-f="TRIAL" aria-pressed="false">Trial courts</button>
+   <button class="chip" data-f="auto" aria-pressed="false">Found automatically</button>
+  </div>
+  <p class="muted" id="count"></p>
+  <div id="list"></div>
+ </section>
+
+<style>
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 18px;max-width:900px}
+form.grid label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+form.grid .full{grid-column:1/-1}
+.seg{display:flex;gap:0;border:1px solid var(--ink);border-radius:8px;overflow:hidden;max-width:520px;margin-bottom:18px}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--ink);padding:12px;cursor:pointer;font-weight:600;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{font-weight:400;color:var(--mute);font-size:14px}
+</style>
+ <section data-tab="add">
+  <h2 id="formTitle">Add a case</h2>
+  <div class="seg" id="kind">
+   <button type="button" data-k="TSHC" aria-pressed="true">Telangana High Court</button>
+   <button type="button" data-k="TRIAL" aria-pressed="false">Trial court</button>
+  </div>
+  <form class="grid" id="form" autocomplete="off">
+   <label class="tc">Court complex
+    <select name="complex">
+     <option>City Civil Court, Hyderabad</option><option>Commercial Courts, Hyderabad</option>
+     <option>Ranga Reddy District Court (L.B. Nagar)</option><option>Medchal-Malkajgiri District Court</option>
+     <option>Metropolitan Sessions / Criminal Courts, Hyderabad</option><option>Family Court, Hyderabad</option>
+     <option>Telangana State Consumer Commission / District Commission</option><option>Tribunal (NCLT / DRT / RERA / other)</option><option>Other</option>
+    </select></label>
+   <label class="tc">Court / designation <input name="court_name" placeholder="e.g. I Senior Civil Judge"></label>
+   <label class="hc">Case type <select name="ctype" id="ctype"></select></label>
+   <label class="tc">Case type <input name="ttype" placeholder="e.g. OS, OP, COP, EP, IA"></label>
+   <label>Number <input name="num" inputmode="numeric" required placeholder="e.g. 1756"></label>
+   <label>Year <input name="year" inputmode="numeric" required placeholder="e.g. 2025" pattern="\d{4}"></label>
+   <label class="full">Parties <input name="parties" placeholder="Petitioner vs Respondent"></label>
+   <label>Appearing for <input name="side" placeholder="e.g. Petitioner / R1"></label>
+   <label class="tc">CNR number <input name="cnr" placeholder="e.g. TSHY010012342024"><span class="hint">Lets you open the eCourts page in one click</span></label>
+   <label class="tc">Next date <input name="next_date" type="date"></label>
+   <label class="tc">Stage / purpose <input name="stage" placeholder="e.g. Counter, Arguments"></label>
+   <label class="full">Notes <textarea name="notes" rows="3"></textarea></label>
+   <div class="full" style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn pri" type="submit" id="saveBtn">Add case</button>
+    <button class="btn" type="button" id="cancelEdit" hidden>Cancel edit</button>
+   </div>
+   <p class="full muted hc" style="margin:0">High Court cases are checked automatically: status, next date, IAs and every order with its PDF.</p>
+   <p class="full muted tc" style="margin:0">District court case status on eCourts sits behind a captcha, so trial-court dates are kept by you. Update the next date after each hearing.</p>
+  </form>
+ </section>
+
+ <section data-tab="settings">
+  <h2>Settings</h2>
+  <form class="grid" id="sform">
+   <label>GitHub owner <input name="owner" placeholder="your GitHub username"></label>
+   <label>Repository <input name="repo" value="court-case-tracker"></label>
+   <label>Branch <input name="branch" value="main"></label>
+   <label class="full">GitHub token
+    <input name="token" type="password" placeholder="github_pat_…">
+    <span class="hint">A fine-grained token for this one repository with “Contents: read and write” and “Actions: read and write”. It stays in this browser only and is needed to add or delete cases and to run a check on demand.</span></label>
+   <div class="full" style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn pri" type="submit">Save and reload</button>
+    <button class="btn" type="button" id="dl">Download cases.json</button>
+   </div>
+  </form>
+  <p class="muted" style="max-width:760px">The court site is checked automatically at about 7:00, 12:30, 18:30 and 21:30 IST. Each check reads every cause list (daily, advance, supplementary) published under your advocate code from today on, adds any case of yours it has not seen before, and pulls status, next date and orders for every High Court case on this board.</p>
+ </section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HC_TYPES="WP WA CRP SA AS CCCA CMA CRLP CRLA CRLRC CC LPA WP(PIL) COMCA COMAA COMOP COMS ARBAPPL OSA MACMA CMSA FCA ITTA TREVC CS EXEP EP CP RT TRCMP TRCRLP CA APPL X-OBJ WA X-OBJ CMARERA SARERA COMDA COMTA COMAOA ICOMAA ICOMAOA LAAS LGA OP RC RCC CEA ITC WTA".split(' ').filter((v,i,a)=>v&&a.indexOf(v)===i);
+const pad=n=>String(n).padStart(2,'0');
+const localISO=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const TODAY=localISO(new Date());
+const fmt=iso=>{if(!iso)return'';const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})};
+const wk=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{weekday:'long'})};
+const norm=t=>{t=String(t||'').toUpperCase().replace(/\bNOS?\.?\b/g,' ').trim();const m=t.match(/^\s*([A-Z][A-Z0-9().\- ]*?)\s*[\/ ]\s*(\d+)\s*(?:\/|OF)\s*(\d{4})\s*$/);return m?`${m[1].replace(/[.\s]/g,'')}/${+m[2]}/${m[3]}`:t.replace(/\s+/g,'')};
+
+let cfg={owner:'',repo:'court-case-tracker',branch:'main',token:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('cct-cfg')||'{}'))}catch(e){}
+if(!cfg.owner&&/\.github\.io$/.test(location.hostname)){cfg.owner=location.hostname.split('.')[0]}
+let S={status:{},mine:{cases:[],hidden:[]},auto:{cases:[]},sha:null}, filt='all', evFilt='all', editing=null, kind='TSHC';
+
+function say(t,ms){const m=$('#msg');m.innerHTML=t;m.classList.add('show');clearTimeout(say.t);if(ms)say.t=setTimeout(()=>m.classList.remove('show'),ms)}
+const api=p=>`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${p}`;
+const hdr=(raw)=>({'Authorization':'Bearer '+cfg.token,'Accept':raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const b64e=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=8192)o+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(o)};
+
+async function readFile(path){
+ if(cfg.token&&cfg.owner){const r=await fetch(api(`/contents/${path}?ref=${cfg.branch}&t=${Date.now()}`),{headers:hdr(true),cache:'no-store'});if(!r.ok)throw new Error(`${path}: GitHub said ${r.status}`);return r.json()}
+ const r=await fetch(path+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(`${path}: ${r.status}`);return r.json();
+}
+async function readMine(){
+ if(cfg.token&&cfg.owner){const r=await fetch(api(`/contents/data/cases.json?ref=${cfg.branch}&t=${Date.now()}`),{headers:hdr(false),cache:'no-store'});if(!r.ok)throw new Error('cases.json: GitHub said '+r.status);const j=await r.json();S.sha=j.sha;return JSON.parse(b64d(j.content))}
+ return readFile('data/cases.json');
+}
+async function writeMine(msg,mutate){
+ if(!(cfg.token&&cfg.owner)){go('settings');say('Add your GitHub token in Settings first — that is what lets this page save changes to your case list.');throw new Error('no token')}
+ for(let attempt=0;attempt<2;attempt++){
+  S.mine=await readMine(); mutate(S.mine);
+  const r=await fetch(api('/contents/data/cases.json'),{method:'PUT',headers:hdr(false),body:JSON.stringify({message:msg,content:b64e(JSON.stringify(S.mine,null,1)+'\n'),sha:S.sha,branch:cfg.branch})});
+  if(r.ok){S.sha=(await r.json()).content.sha;render();return}
+  if(r.status!==409&&r.status!==422){say('Could not save: GitHub said '+r.status+'. Check the token in Settings.');throw new Error('save '+r.status)}
+ }
+ say('Could not save because the list changed at the same moment. Please try again.');
+}
+
+async function load(){
+ say('Loading…');
+ try{
+  const [st,mine,auto]=await Promise.all([readFile('data/status.json'),readMine(),readFile('data/auto_cases.json')]);
+  S.status=st||{};S.mine=mine||{cases:[],hidden:[]};S.mine.hidden=S.mine.hidden||[];S.auto=auto||{cases:[]};
+  $('#msg').classList.remove('show');render();
+ }catch(e){
+  say(`Could not load the case data (${esc(e.message)}). ${cfg.token?'Check the owner, repository and token in Settings.':'Add your GitHub token in Settings to load your cases.'}`);
+  render();
+ }
+}
+
+function allCases(){
+ const hc=S.status.hc||{}, hidden=new Set(S.mine.hidden.map(norm)), out=[];
+ for(const c of S.mine.cases){const key=c.court==='TSHC'?norm(c.case_no):null;out.push({...c,key,det:key?hc[key]:null,auto:false})}
+ const have=new Set(out.map(c=>c.key).filter(Boolean));
+ for(const a of S.auto.cases||[]){if(hidden.has(a.key)||have.has(a.key))continue;out.push({id:'auto:'+a.key,court:'TSHC',case_no:a.case_no,parties:a.parties,key:a.key,det:hc[a.key],auto:true,found_on:a.found_on,found_in:a.found_in,notes:''})}
+ return out;
+}
+const WEEK_AGO=localISO(new Date(Date.now()-7*864e5));
+const isNew=c=>!c||(c.auto&&(c.found_on||'')>=WEEK_AGO); // not on the board yet, or found in the last 7 days
+const nextOf=c=>c.court==='TSHC'?(c.det&&c.det.next_date)||'':(c.next_date||'');
+
+function render(){
+ const st=S.status, gen=st.generated_at?new Date(st.generated_at):null;
+ $('#sub').textContent=`Adv. Pramod Maligi · Code ${st.advocate_code||'21489'} · ${gen?'court site last checked '+gen.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'not checked yet'}`;
+ if((st.errors||[]).length)say(`Last check had ${st.errors.length} problem(s) reaching the court site; older data is kept. <span class="muted">${esc(st.errors.slice(0,2).join(' · '))}</span>`);
+ renderNext();renderEvents();renderCases();
+}
+
+function renderNext(){
+ const cases=allCases(), byKey=Object.fromEntries(cases.filter(c=>c.key).map(c=>[c.key,c])), items=new Map();
+ for(const [kind,byDate] of Object.entries(S.status.cause_lists||{}))for(const [d,es] of Object.entries(byDate))for(const e of es){
+  if(d<TODAY)continue;const k=d+'|'+e.key;const prev=items.get(k);
+  if(prev&&prev.src==='list')continue;
+  items.set(k,{date:d,src:'list',kind,case_no:e.case_no,key:e.key,parties:`${e.petitioner} vs ${e.respondent}`,where:e.court,sub:`Item ${e.serial} · ${kind==='daily'?'Daily list':kind==='advance'?'Advance list':'Supplementary list'}`,stage:e.stage,judges:(e.judges||[]).join(', '),ias:e.ias||[],auto:isNew(byKey[e.key]),court:'TSHC'});
+ }
+ for(const c of cases){const d=nextOf(c);if(!d||d<TODAY)continue;const k=d+'|'+(c.key||c.id);if(items.has(k))continue;
+  items.set(k,c.court==='TSHC'?{date:d,src:'next',case_no:c.det?.case_no||c.case_no,parties:c.parties||`${c.det?.petitioner||''} vs ${c.det?.respondent||''}`,where:'Telangana High Court',sub:'Next date per case status (not yet in a cause list)',stage:c.det?.purpose,court:'TSHC',auto:isNew(c)}
+  :{date:d,src:'manual',case_no:c.case_no,parties:c.parties,where:c.court_name||c.complex,sub:c.complex,stage:c.stage,court:'TRIAL'})}
+ const groups={};for(const it of items.values())(groups[it.date]=groups[it.date]||[]).push(it);
+ const dates=Object.keys(groups).sort();
+ $('#nextTitle').textContent=dates.length?`Next: ${wk(dates[0])}, ${fmt(dates[0])} — ${groups[dates[0]].length} matter${groups[dates[0]].length>1?'s':''}`:'Upcoming hearings';
+ $('#nextNote').textContent='Cause-list entries show court and item number. Other dates come from High Court case status or from what you entered for trial courts.';
+ $('#days').innerHTML=dates.length?dates.map(d=>`<div class="day"><div class="d ${d===TODAY?'today':''}">${esc(fmt(d).split(' ').slice(0,2).join(' '))}<small>${d===TODAY?'Today':esc(wk(d))}</small></div><div>${groups[d].map(it=>`
+  <div class="hear"><div><span class="tag ${it.court==='TSHC'?'hc':'tc'}">${it.court==='TSHC'?'High Court':'Trial court'}</span>${it.auto&&it.court==='TSHC'?'<span class="tag new">New</span>':''}<b>${esc(it.case_no)}</b>
+   <div>${esc(it.parties)}</div><div class="muted">${esc([it.stage,it.ias?.join(', '),it.judges].filter(Boolean).join(' · '))}</div></div>
+   <div class="where">${esc(it.where)}<small>${esc(it.sub||'')}</small></div></div>`).join('')}</div></div>`).join('')
+  :`<div class="empty">No hearings found from today on. Cause lists for the next working day are usually published in the evening.</div>`;
+ const stale=cases.filter(c=>c.court==='TRIAL'&&(!c.next_date||c.next_date<TODAY));
+ $('#stale').innerHTML=stale.length?`<div class="day"><div class="d" style="font-size:26px">Needs a date<small>Trial courts</small></div><div>${stale.map(c=>`<div class="hear"><div><b>${esc(c.case_no)}</b><div>${esc(c.parties)}</div><div class="muted">${c.next_date?'Last date entered '+esc(fmt(c.next_date)):'No next date entered'}</div></div><div class="where"><button class="btn" data-edit="${esc(c.id)}">Update date</button></div></div>`).join('')}</div></div>`:'';
+}
+
+const EVT={new_case:'New case',order:'Order uploaded',next_date:'Next date',status:'Status',listed:'Listed'};
+function renderEvents(){
+ const ev=S.status.events||[], seen=localStorage.getItem('cct-seen')||'';
+ const fresh=ev.filter(e=>e.at>seen).length;$('#nUpd').hidden=!fresh;$('#nUpd').textContent=fresh;
+ $('#evf').innerHTML=['all',...Object.keys(EVT)].map(k=>`<button class="chip" data-ef="${k}" aria-pressed="${evFilt===k}">${k==='all'?'All':EVT[k]}</button>`).join('');
+ const list=ev.filter(e=>evFilt==='all'||e.type===evFilt);
+ $('#events').innerHTML=list.length?list.map(e=>`<div class="ev"><time>${esc(new Date(e.at).toLocaleDateString('en-IN',{day:'2-digit',month:'short'}))}</time><div><span class="tag ${e.type==='new_case'?'new':''}">${esc(EVT[e.type]||e.type)}</span>${esc(e.text)}${e.url?` · <a href="${esc(e.url)}" target="_blank" rel="noopener">Open order PDF</a>`:''}</div></div>`).join('')
+  :`<div class="empty">No updates yet. Updates appear after the next automatic check finds something new.</div>`;
+}
+
+function detHTML(c){
+ const d=c.det;
+ if(c.court==='TRIAL')return `<dl><dt>Court</dt><dd>${esc([c.court_name,c.complex].filter(Boolean).join(', '))}</dd><dt>CNR</dt><dd>${c.cnr?esc(c.cnr)+` · <a href="https://services.ecourts.gov.in/ecourtindia_v6/?p=cnr_status/searchByCNR" target="_blank" rel="noopener">eCourts CNR search</a>`:'—'}</dd><dt>Stage</dt><dd>${esc(c.stage||'—')}</dd><dt>Appearing for</dt><dd>${esc(c.side||'—')}</dd><dt>Notes</dt><dd>${esc(c.notes||'—')}</dd></dl>`;
+ if(!d)return `<p class="muted">Details will appear after the next automatic check.</p>`;
+ if(d.not_found)return `<p class="muted">The High Court site returned nothing for ${esc(c.key)}. Check the case type, number and year.</p>`;
+ const ord=[...(d.orders||[])].reverse();
+ return `<dl><dt>Status</dt><dd>${esc(d.status)}${d.disposal_date?' · disposed '+esc(fmt(d.disposal_date))+' ('+esc(d.disposal_type||'')+')':''}</dd>
+  <dt>Next date</dt><dd>${d.next_date?esc(fmt(d.next_date)):'Not fixed'} · ${esc(d.purpose||'')}</dd>
+  <dt>Parties</dt><dd>${esc(d.petitioner)} vs ${esc(d.respondent)}</dd>
+  <dt>Advocates</dt><dd>${esc(d.pet_adv)} / ${esc(d.res_adv)}</dd>
+  <dt>SR no. / CNR</dt><dd>${esc(d.sr_no)} · ${esc(d.cnr)}</dd>
+  <dt>Filed / registered</dt><dd>${esc(fmt(d.filing_date))} / ${esc(fmt(d.registration_date))}</dd>
+  <dt>District · category</dt><dd>${esc(d.district)} · ${esc(d.category)}</dd>
+  ${d.last_list?.date?`<dt>Last listed</dt><dd>${esc(fmt(d.last_list.date))} · ${esc(d.last_list.type)}</dd>`:''}
+  ${c.side||c.notes?`<dt>Your notes</dt><dd>${esc([c.side,c.notes].filter(Boolean).join(' · '))}</dd>`:''}</dl>
+  <h4>Orders (${ord.length})</h4>${ord.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Type</th><th>Judge</th><th></th></tr></thead><tbody>${ord.map(o=>`<tr><td style="white-space:nowrap">${esc(fmt(o.date))}</td><td>${esc(o.type)}</td><td>${esc(o.judge)}</td><td><a href="${esc(o.url)}" target="_blank" rel="noopener">PDF</a></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">None uploaded.</p>'}
+  ${(d.ias||[]).length?`<h4>Interlocutory applications</h4><div class="scroll"><table><tbody>${d.ias.map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.type)}</td><td>${esc(i.status)}</td><td>${esc(fmt(i.filed))}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${(d.hearings||[]).length?`<h4>Hearing history</h4><div class="scroll"><table><tbody>${d.hearings.map(h=>`<tr><td style="white-space:nowrap">${esc(fmt(h.date))}</td><td>${esc(h.remark)}</td><td>${esc(h.judge)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${d.prayer?`<h4>Prayer</h4><p style="margin:0">${esc(d.prayer)}</p>`:''}`;
+}
+
+function renderCases(){
+ const q=$('#q').value.trim().toLowerCase();
+ let cs=allCases().filter(c=>filt==='all'||(filt==='auto'?c.auto:c.court===filt));
+ if(q)cs=cs.filter(c=>JSON.stringify([c.case_no,c.parties,c.court_name,c.complex,c.notes,c.side,c.det?.petitioner,c.det?.respondent,c.cnr]).toLowerCase().includes(q));
+ cs.sort((a,b)=>(nextOf(a)||'9999').localeCompare(nextOf(b)||'9999'));
+ $('#count').textContent=`${cs.length} case${cs.length===1?'':'s'}, soonest hearing first`;
+ $('#list').innerHTML=cs.length?cs.map(c=>{const nd=nextOf(c), last=c.det?.orders?.at(-1);return `<div class="case" id="c-${esc(c.id)}"><div class="row">
+  <div><span class="tag ${c.court==='TSHC'?'hc':'tc'}">${c.court==='TSHC'?'High Court':esc(c.complex||'Trial court')}</span>${c.auto?'<span class="tag new">Found automatically</span>':''}<span class="no">${esc(c.det?.case_no||c.case_no)}</span>
+   <div>${esc(c.parties||(c.det?`${c.det.petitioner} vs ${c.det.respondent}`:''))}</div>
+   <div class="muted">${esc([c.court==='TSHC'?c.det?.status:c.court_name,c.court==='TSHC'?c.det?.purpose:c.stage].filter(Boolean).join(' · '))}${last?` · last order ${esc(fmt(last.date))} <a href="${esc(last.url)}" target="_blank" rel="noopener">PDF</a>`:''}${c.auto?` · found ${esc(c.found_in||'')}`:''}</div></div>
+  <div class="nd">${nd?esc(fmt(nd)):'—'}<small>${nd?(nd<TODAY?'past date':'next date'):'no date'}</small></div>
+  <div class="acts"><button class="btn" data-open="${esc(c.id)}">Details</button><button class="btn" data-edit="${esc(c.id)}">Edit</button><button class="btn danger" data-del="${esc(c.id)}">Delete</button></div></div>
+  <div class="det" id="d-${esc(c.id)}">${detHTML(c)}</div></div>`}).join('')
+  :`<div class="empty">No cases match. Use “Add case” to add one.</div>`;
+}
+
+function go(tab){$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));$$('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===tab));
+ if(tab==='updates'){const ev=S.status.events||[];if(ev[0])try{localStorage.setItem('cct-seen',ev[0].at)}catch(e){};setTimeout(()=>{$('#nUpd').hidden=true},400)}}
+function setKind(k){kind=k;$$('#kind button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$$('#form .hc').forEach(e=>e.hidden=k!=='TSHC');$$('#form .tc').forEach(e=>e.hidden=k!=='TRIAL')}
+
+function startEdit(id){
+ const c=allCases().find(x=>x.id===id);if(!c)return;
+ if(c.auto){say('This case was found automatically. To add your notes, add it once with “Add case” using the same number — it then becomes one of your own cases.',8000);return}
+ editing=id;setKind(c.court);const f=$('#form');f.reset();
+ const m=(c.case_no||'').match(/^(.*?)[\/ ](\d+)\/(\d{4})$/)||[];
+ if(c.court==='TSHC'){f.ctype.value=m[1]||'WP'}else{f.ttype.value=m[1]||'';f.complex.value=c.complex||'Other';f.court_name.value=c.court_name||'';f.cnr.value=c.cnr||'';f.next_date.value=c.next_date||'';f.stage.value=c.stage||''}
+ f.num.value=m[2]||'';f.year.value=m[3]||'';f.parties.value=c.parties||'';f.side.value=c.side||'';f.notes.value=c.notes||'';
+ $('#formTitle').textContent='Edit '+c.case_no;$('#saveBtn').textContent='Save changes';$('#cancelEdit').hidden=false;$$('#kind button').forEach(b=>b.disabled=true);go('add');
+}
+function endEdit(){editing=null;$('#form').reset();$('#formTitle').textContent='Add a case';$('#saveBtn').textContent='Add case';$('#cancelEdit').hidden=true;$$('#kind button').forEach(b=>b.disabled=false)}
+
+$('#ctype').innerHTML=HC_TYPES.map(t=>`<option>${esc(t)}</option>`).join('');
+setKind('TSHC');
+$$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+$$('#kind button').forEach(b=>b.onclick=()=>setKind(b.dataset.k));
+$$('.filters .chip[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;$$('.chip[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCases()});
+$('#q').oninput=renderCases;
+$('#evf').onclick=e=>{const b=e.target.closest('[data-ef]');if(b){evFilt=b.dataset.ef;renderEvents()}};
+$('#reload').onclick=load;
+$('#cancelEdit').onclick=endEdit;
+
+document.addEventListener('click',async e=>{
+ const o=e.target.closest('[data-open]'),ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]'),yes=e.target.closest('[data-yes]'),no=e.target.closest('[data-no]');
+ if(o){document.getElementById('d-'+o.dataset.open)?.classList.toggle('on')}
+ if(ed)startEdit(ed.dataset.edit);
+ if(dl){const id=dl.dataset.del,box=document.getElementById('c-'+id);if(box.querySelector('.confirm'))return;const c=allCases().find(x=>x.id===id);
+  box.insertAdjacentHTML('beforeend',`<div class="confirm"><span>Remove <b>${esc(c.case_no)}</b> from this board?${c.auto?' It will not be added back automatically.':''}</span><button class="btn danger" data-yes="${esc(id)}">Yes, delete</button><button class="btn" data-no>Keep it</button></div>`)}
+ if(no)no.closest('.confirm').remove();
+ if(yes){const id=yes.dataset.yes,c=allCases().find(x=>x.id===id);yes.disabled=true;
+  try{await writeMine(`Delete ${c.case_no}`,m=>{m.cases=m.cases.filter(x=>x.id!==id);if(c.court==='TSHC'&&c.key){m.hidden=m.hidden||[];if(!m.hidden.includes(c.key))m.hidden.push(c.key)}});say(`Deleted ${esc(c.case_no)}.`,5000)}catch(err){yes.disabled=false}}
+});
+
+$('#form').onsubmit=async e=>{
+ e.preventDefault();const f=e.target,v=n=>(f[n].value||'').trim();
+ const case_no=kind==='TSHC'?`${v('ctype')}/${+v('num')}/${v('year')}`:`${v('ttype').toUpperCase()} ${+v('num')}/${v('year')}`.trim();
+ const rec={court:kind,case_no,parties:v('parties'),side:v('side'),notes:v('notes')};
+ if(kind==='TRIAL')Object.assign(rec,{complex:v('complex'),court_name:v('court_name'),cnr:v('cnr').toUpperCase(),next_date:v('next_date'),stage:v('stage')});
+ const id=editing||(case_no+'-'+(kind==='TRIAL'?v('court_name'):'hc')).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ if(!editing&&S.mine.cases.some(c=>c.id===id||(kind==='TSHC'&&c.court==='TSHC'&&norm(c.case_no)===norm(case_no)))){say(`${esc(case_no)} is already on the board.`,6000);return}
+ $('#saveBtn').disabled=true;
+ try{await writeMine(`${editing?'Update':'Add'} ${case_no}`,m=>{const i=m.cases.findIndex(c=>c.id===id);
+   if(i>=0)m.cases[i]={...m.cases[i],...rec};else m.cases.push({id,...rec,added_on:TODAY});
+   if(kind==='TSHC')m.hidden=(m.hidden||[]).filter(k=>norm(k)!==norm(case_no))});
+  say(`${editing?'Saved':'Added'} ${esc(case_no)}.${kind==='TSHC'&&!editing?' Its status and orders will appear after the next check — use “Check court site now” to run one.':''}`,9000);endEdit();go('cases');
+ }catch(err){}finally{$('#saveBtn').disabled=false}
+};
+
+const sf=$('#sform');for(const k of ['owner','repo','branch','token'])sf[k].value=cfg[k]||'';
+sf.onsubmit=e=>{e.preventDefault();for(const k of ['owner','repo','branch','token'])cfg[k]=sf[k].value.trim();try{localStorage.setItem('cct-cfg',JSON.stringify(cfg))}catch(err){};say('Settings saved.',3000);load()};
+$('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S.mine,null,1)],{type:'application/json'}));a.download='cases.json';a.click()};
+$('#refresh').onclick=async()=>{
+ if(!(cfg.token&&cfg.owner)){go('settings');say('Add your GitHub token in Settings to start a check from here.');return}
+ const r=await fetch(api('/actions/workflows/update.yml/dispatches'),{method:'POST',headers:hdr(false),body:JSON.stringify({ref:cfg.branch})});
+ say(r.ok?'Check started on GitHub. It takes 2–5 minutes; press Reload after that.':'Could not start the check (GitHub said '+r.status+'). The token needs “Actions: read and write”.',r.ok?12000:0);
+};
+load();
+}
+</script>
+</body>
+</html>

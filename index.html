@@ -53,6 +53,7 @@ nav .n[hidden]{display:none}
    <button data-tab="next" aria-selected="true">Hearings</button>
    <button data-tab="updates">Updates <span class="n" id="nUpd" hidden></span></button>
    <button data-tab="cases">All cases</button>
+   <button data-tab="causelist">Cause list</button>
    <button data-tab="add">Add case</button>
    <button data-tab="settings">Settings</button>
   </nav>
@@ -135,6 +136,23 @@ input,select,textarea{border:1px solid var(--line);background:var(--bg);color:va
   </div>
   <p class="muted" id="count"></p>
   <div id="list"></div>
+ </section>
+
+<style>
+.cl-day{border-top:2px solid var(--ink);padding:18px 0}
+.cl-day h3{font-size:24px;margin-bottom:2px}
+.cl-court{margin:16px 0 6px;font-weight:700}
+.cl-court small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+table.cl{width:100%;min-width:760px;border-collapse:collapse;font-size:15px}
+table.cl th,table.cl td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.cl th{font-size:14px;color:var(--mute);font-weight:600}
+table.cl td:first-child{white-space:nowrap;font-weight:700}
+</style>
+ <section data-tab="causelist">
+  <h2>Cause list — code 21489</h2>
+  <p class="muted" id="clNote"></p>
+  <div class="filters" id="clf"></div>
+  <div id="cl"></div>
  </section>
 
 <style>
@@ -267,7 +285,7 @@ function render(){
  const st=S.status, gen=st.generated_at?new Date(st.generated_at):null;
  $('#sub').textContent=`Adv. Pramod Maligi · Code ${st.advocate_code||'21489'} · ${gen?'court site last checked '+gen.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'not checked yet'}`;
  if((st.errors||[]).length)say(`Last check had ${st.errors.length} problem(s) reaching the court site; older data is kept. <span class="muted">${esc(st.errors.slice(0,2).join(' · '))}</span>`);
- renderNext();renderEvents();renderCases();
+ renderNext();renderEvents();renderCases();renderCauseList();
 }
 
 function renderNext(){
@@ -291,6 +309,20 @@ function renderNext(){
   :`<div class="empty">No hearings found from today on. Cause lists for the next working day are usually published in the evening.</div>`;
  const stale=cases.filter(c=>c.court==='TRIAL'&&(!c.next_date||c.next_date<TODAY));
  $('#stale').innerHTML=stale.length?`<div class="day"><div class="d" style="font-size:26px">Needs a date<small>Trial courts</small></div><div>${stale.map(c=>`<div class="hear"><div><b>${esc(c.case_no)}</b><div>${esc(c.parties)}</div><div class="muted">${c.next_date?'Last date entered '+esc(fmt(c.next_date)):'No next date entered'}</div></div><div class="where"><button class="btn" data-edit="${esc(c.id)}">Update date</button></div></div>`).join('')}</div></div>`:'';
+}
+
+let clFilt='all';
+function renderCauseList(){
+ const L=S.status.cause_lists||{}, names={daily:'Daily list',advance:'Advance list',supplementary:'Supplementary list'}, rows=[];
+ for(const [k,by] of Object.entries(L))for(const [d,es] of Object.entries(by))if(d>=TODAY)for(const e of es)rows.push({...e,kind:k,date:d});
+ $('#clf').innerHTML=['all','daily','advance','supplementary'].map(k=>`<button class="chip" data-cl="${k}" aria-pressed="${clFilt===k}">${k==='all'?'All lists':names[k]}</button>`).join('');
+ const list=rows.filter(r=>clFilt==='all'||r.kind===clFilt).sort((a,b)=>(a.date+a.kind+a.court).localeCompare(b.date+b.kind+b.court)||(+a.serial||0)-(+b.serial||0));
+ $('#clNote').textContent=`${list.length} item${list.length===1?'':'s'} listed under your code from today on, taken from the High Court cause list (Advocate Code Wise). The next day's list is usually published in the evening.`;
+ if(!list.length){$('#cl').innerHTML='<div class="empty">Nothing listed under your code from today on.</div>';return}
+ const groups={};for(const r of list)(groups[r.date+'|'+r.kind]=groups[r.date+'|'+r.kind]||[]).push(r);
+ $('#cl').innerHTML=Object.entries(groups).map(([k,rs])=>{const [d,kind]=k.split('|'),courts={};for(const r of rs)(courts[r.court]=courts[r.court]||[]).push(r);
+  return `<div class="cl-day"><h3>${esc(wk(d))}, ${esc(fmt(d))}${d===TODAY?' · Today':''}</h3><div class="muted">${esc(names[kind]||kind)}</div>${Object.entries(courts).map(([c,cr])=>`<div class="cl-court">${esc(c)}<small>${esc((cr[0].judges||[]).join(' · '))}${cr[0].heard_on?' — '+esc(cr[0].heard_on):''}</small></div>
+  <div class="scroll"><table class="cl"><thead><tr><th>Item</th><th>Case</th><th>Parties</th><th>Petitioner advocate</th><th>Respondent advocate</th><th>Stage / remarks</th></tr></thead><tbody>${cr.map(r=>`<tr><td>${esc(r.serial)}</td><td><b>${esc(r.case_no)}</b>${(r.ias||[]).map(i=>`<div class="muted">${esc(i)}</div>`).join('')}</td><td>${esc(r.petitioner)} vs ${esc(r.respondent)}</td><td>${esc((r.pet_adv||[]).join(', '))}</td><td>${esc((r.res_adv||[]).join(', '))}</td><td>${esc(r.stage)}${r.remarks?`<div class="muted">${esc(r.remarks)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`}).join('');
 }
 
 const EVT={new_case:'New case',order:'Order uploaded',next_date:'Next date',status:'Status',listed:'Listed'};
@@ -362,6 +394,7 @@ $$('#kind button').forEach(b=>b.onclick=()=>setKind(b.dataset.k));
 $$('.filters .chip[data-f]').forEach(b=>b.onclick=()=>{filt=b.dataset.f;$$('.chip[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCases()});
 $('#q').oninput=renderCases;
 $('#evf').onclick=e=>{const b=e.target.closest('[data-ef]');if(b){evFilt=b.dataset.ef;renderEvents()}};
+$('#clf').onclick=e=>{const b=e.target.closest('[data-cl]');if(b){clFilt=b.dataset.cl;renderCauseList()}};
 $('#reload').onclick=load;
 $('#cancelEdit').onclick=endEdit;
 

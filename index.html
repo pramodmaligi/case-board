@@ -261,8 +261,8 @@ async function writeMine(msg,mutate){
 async function load(){
  say('Loading…');
  try{
-  const [st,mine,auto]=await Promise.all([readFile('data/status.json'),readMine(),readFile('data/auto_cases.json')]);
-  S.status=st||{};S.mine=mine||{cases:[],hidden:[]};S.mine.hidden=S.mine.hidden||[];S.auto=auto||{cases:[]};
+  const [st,mine,auto,arch]=await Promise.all([readFile('data/status.json'),readMine(),readFile('data/auto_cases.json'),readFile('data/causelist_archive.json').catch(()=>null)]);
+  S.status=st||{};S.mine=mine||{cases:[],hidden:[]};S.mine.hidden=S.mine.hidden||[];S.auto=auto||{cases:[]};S.archive=arch||{entries:[]};
   $('#msg').classList.remove('show');render();
  }catch(e){
   say(`Could not load the case data (${esc(e.message)}). ${cfg.token?'Check the owner, repository and token in Settings.':'Add your GitHub token in Settings to load your cases.'}`);
@@ -314,11 +314,12 @@ function renderNext(){
 let clFilt='all';
 function renderCauseList(){
  const L=S.status.cause_lists||{}, names={daily:'Daily list',advance:'Advance list',supplementary:'Supplementary list'}, rows=[];
- for(const [k,by] of Object.entries(L))for(const [d,es] of Object.entries(by))if(d>=TODAY)for(const e of es)rows.push({...e,kind:k,date:d});
- $('#clf').innerHTML=['all','daily','advance','supplementary'].map(k=>`<button class="chip" data-cl="${k}" aria-pressed="${clFilt===k}">${k==='all'?'All lists':names[k]}</button>`).join('');
- const list=rows.filter(r=>clFilt==='all'||r.kind===clFilt).sort((a,b)=>(a.date+a.kind+a.court).localeCompare(b.date+b.kind+b.court)||(+a.serial||0)-(+b.serial||0));
- $('#clNote').textContent=`${list.length} item${list.length===1?'':'s'} listed under your code from today on, taken from the High Court cause list (Advocate Code Wise). The next day's list is usually published in the evening.`;
- if(!list.length){$('#cl').innerHTML='<div class="empty">Nothing listed under your code from today on.</div>';return}
+ if(clFilt==='past'){for(const e of (S.archive&&S.archive.entries)||[])if(e.date<TODAY)rows.push({...e,kind:e.list})}
+ else for(const [k,by] of Object.entries(L))for(const [d,es] of Object.entries(by))if(d>=TODAY)for(const e of es)rows.push({...e,kind:k,date:d});
+ $('#clf').innerHTML=['all','daily','advance','supplementary','past'].map(k=>`<button class="chip" data-cl="${k}" aria-pressed="${clFilt===k}">${k==='all'?'All lists':k==='past'?'Earlier in 2026':names[k]}</button>`).join('');
+ const list=rows.filter(r=>clFilt==='all'||clFilt==='past'||r.kind===clFilt).sort((a,b)=>(clFilt==='past'?b.date.localeCompare(a.date):0)||(a.date+a.kind+a.court).localeCompare(b.date+b.kind+b.court)||(+a.serial||0)-(+b.serial||0));
+ $('#clNote').textContent=clFilt==='past'?`${list.length} earlier listing${list.length===1?'':'s'} under your code in 2026 (kept from 5 Dec 2026, when tracking began).`:`${list.length} item${list.length===1?'':'s'} listed under your code from today on, taken from the High Court cause list (Advocate Code Wise). The next day's list is usually published in the evening.`;
+ if(!list.length){$('#cl').innerHTML=`<div class="empty">${clFilt==='past'?'No earlier listings recorded yet. Each day\'s list is kept here from now on.':'Nothing listed under your code from today on.'}</div>`;return}
  const groups={};for(const r of list)(groups[r.date+'|'+r.kind]=groups[r.date+'|'+r.kind]||[]).push(r);
  $('#cl').innerHTML=Object.entries(groups).map(([k,rs])=>{const [d,kind]=k.split('|'),courts={};for(const r of rs)(courts[r.court]=courts[r.court]||[]).push(r);
   return `<div class="cl-day"><h3>${esc(wk(d))}, ${esc(fmt(d))}${d===TODAY?' · Today':''}</h3><div class="muted">${esc(names[kind]||kind)}</div>${Object.entries(courts).map(([c,cr])=>`<div class="cl-court">${esc(c)}<small>${esc((cr[0].judges||[]).join(' · '))}${cr[0].heard_on?' — '+esc(cr[0].heard_on):''}</small></div>

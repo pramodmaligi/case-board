@@ -315,7 +315,7 @@ const nextOf=c=>c.court==='TSHC'?(c.det&&c.det.next_date)||'':(c.next_date||'');
 
 function render(){
  const st=S.status, gen=st.generated_at?new Date(st.generated_at):null;
- $('#sub').textContent=`Adv. Pramod Maligi · Code ${st.advocate_code||'21489'} · ${gen?'court site last checked '+gen.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'not checked yet'}`;
+ $('#sub').textContent=`Adv. Pramod Maligi · Code ${st.advocate_code||'21489'} · ${gen?'last new update found '+gen.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'not checked yet'}`;
  if((st.errors||[]).length)say(`Last check had ${st.errors.length} problem(s) reaching the court site; older data is kept. <span class="muted">${esc(st.errors.slice(0,2).join(' · '))}</span>`);
  renderNext();renderEvents();renderCases();renderCauseList();
 }

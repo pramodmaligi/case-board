@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#8d1219">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Case Board">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2212%22 fill=%22%238d1219%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2232%22 font-family=%22Arial%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22%3ECB%3C/text%3E%3C/svg%3E">
 <title>Case Board – Adv. Code 21489</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
@@ -316,9 +321,9 @@ function renderCauseList(){
  const L=S.status.cause_lists||{}, names={daily:'Daily list',advance:'Advance list',supplementary:'Supplementary list'}, rows=[];
  if(clFilt==='past'){for(const e of (S.archive&&S.archive.entries)||[])if(e.date<TODAY)rows.push({...e,kind:e.list})}
  else for(const [k,by] of Object.entries(L))for(const [d,es] of Object.entries(by))if(d>=TODAY)for(const e of es)rows.push({...e,kind:k,date:d});
- $('#clf').innerHTML=['all','daily','advance','supplementary','past'].map(k=>`<button class="chip" data-cl="${k}" aria-pressed="${clFilt===k}">${k==='all'?'All lists':k==='past'?'Earlier in 2026':names[k]}</button>`).join('');
+ $('#clf').innerHTML=['all','daily','advance','supplementary','past'].map(k=>`<button class="chip" data-cl="${k}" aria-pressed="${clFilt===k}">${k==='all'?'All lists':k==='past'?'Earlier listings':names[k]}</button>`).join('');
  const list=rows.filter(r=>clFilt==='all'||clFilt==='past'||r.kind===clFilt).sort((a,b)=>(clFilt==='past'?b.date.localeCompare(a.date):0)||(a.date+a.kind+a.court).localeCompare(b.date+b.kind+b.court)||(+a.serial||0)-(+b.serial||0));
- $('#clNote').textContent=clFilt==='past'?`${list.length} earlier listing${list.length===1?'':'s'} under your code in 2026 (kept from 5 Dec 2026, when tracking began).`:`${list.length} item${list.length===1?'':'s'} listed under your code from today on, taken from the High Court cause list (Advocate Code Wise). The next day's list is usually published in the evening.`;
+ $('#clNote').textContent=clFilt==='past'?`${list.length} earlier listing${list.length===1?'':'s'} under your code, newest first (kept since 5 Dec 2026, when tracking began; every year is kept).`:`${list.length} item${list.length===1?'':'s'} listed under your code from today on, taken from the High Court cause list (Advocate Code Wise). The next day's list is usually published in the evening.`;
  if(!list.length){$('#cl').innerHTML=`<div class="empty">${clFilt==='past'?'No earlier listings recorded yet. Each day\'s list is kept here from now on.':'Nothing listed under your code from today on.'}</div>`;return}
  const groups={};for(const r of list)(groups[r.date+'|'+r.kind]=groups[r.date+'|'+r.kind]||[]).push(r);
  $('#cl').innerHTML=Object.entries(groups).map(([k,rs])=>{const [d,kind]=k.split('|'),courts={};for(const r of rs)(courts[r.court]=courts[r.court]||[]).push(r);
